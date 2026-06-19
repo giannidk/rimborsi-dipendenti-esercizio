@@ -37,6 +37,30 @@ class TestMassimaleTeorico:
         assert calculator.massimale_teorico(r) == 300.0
 
 
+class TestMassimaleTeorico2026:
+    """Massimali del regime 2026 (Circolare 18/2026, Sez. 2), selezionato per data."""
+
+    def test_trasferta_italia_2026(self):
+        r = richiesta(categoria="trasferta_italia", giorni=4, data="2026-03-01")
+        assert calculator.massimale_teorico(r) == 200.00
+
+    def test_pasto_2026(self):
+        r = richiesta(categoria="pasto", giorni=5, data="2026-03-01")
+        assert calculator.massimale_teorico(r) == 50.00
+
+    def test_chilometrico_2026(self):
+        r = richiesta(categoria="chilometrico", km=250, data="2026-03-01")
+        assert calculator.massimale_teorico(r) == 112.50
+
+    def test_alloggio_2026(self):
+        r = richiesta(categoria="alloggio", notti=2, data="2026-03-01")
+        assert calculator.massimale_teorico(r) == 340.00
+
+    def test_trasferta_estero_2026_entro_5_giorni(self):
+        r = richiesta(categoria="trasferta_estero", giorni=3, data="2026-03-01")
+        assert calculator.massimale_teorico(r) == 255.00
+
+
 class TestCalcola:
     def test_importo_sotto_massimale_tutto_esente(self):
         r = richiesta(categoria="pasto", giorni=5, importo=35.0)

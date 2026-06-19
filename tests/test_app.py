@@ -91,8 +91,20 @@ def test_riepilogo_mostra_totali(client):
     assert "40.00" in testo
 
 
+def test_regime_2025_per_spesa_dicembre_2025(client):
+    # Caso 6.6: spesa sostenuta nel 2025 ma presentata nel 2026 → regole previgenti.
+    # Pasto 3 giorni, importo 30.00: regime 2025 → teorico 24.00 (8,00 × 3),
+    # quindi esente 24.00 e imponibile 6.00 (non 30.00, come darebbe il regime 2026).
+    nuova_richiesta_pasto(client, data="2025-12-18", importo="30.00", giorni="3")
+    richieste = storage.carica()
+    assert richieste[0]["stato"] == "valida"
+    assert richieste[0]["quota_esente"] == 24.00
+    assert richieste[0]["quota_imponibile"] == 6.00
+
+
 def test_normativa_mostra_massimali_vigenti(client):
+    # La pagina mostra il regime vigente alla data odierna (2026 → Circolare 18/2026).
     testo = client.get("/normativa").get_data(as_text=True)
-    assert "46.48" in testo
-    assert "77.47" in testo
-    assert "1200.00" in testo
+    assert "50.00" in testo
+    assert "85.00" in testo
+    assert "1400.00" in testo

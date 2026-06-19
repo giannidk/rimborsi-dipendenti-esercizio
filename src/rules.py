@@ -31,10 +31,18 @@ class Regime:
     incompatibilita_agile_trasferta: bool = False
 
 
+_CATEGORIE_STANDARD = {
+    "trasferta_italia": "Trasferta in Italia",
+    "trasferta_estero": "Trasferta all'estero",
+    "pasto": "Rimborso pasto",
+    "chilometrico": "Rimborso chilometrico",
+    "alloggio": "Rimborso alloggio",
+}
+
 REGIME_2025 = Regime(
     riferimento="Circolare MEF n. 41/2024",
     valido_dal=date.min,
-    valido_fino_al=None,
+    valido_fino_al=date(2025, 12, 31),
     massimali_giornalieri={
         "trasferta_italia": 46.48,
         "trasferta_estero": 77.47,
@@ -43,18 +51,28 @@ REGIME_2025 = Regime(
     massimale_km=0.42,
     massimale_notte=150.00,
     plafond_mensile=1200.00,
-    categorie={
-        "trasferta_italia": "Trasferta in Italia",
-        "trasferta_estero": "Trasferta all'estero",
-        "pasto": "Rimborso pasto",
-        "chilometrico": "Rimborso chilometrico",
-        "alloggio": "Rimborso alloggio",
+    categorie=dict(_CATEGORIE_STANDARD),
+    categorie_a_giornate=("trasferta_italia", "trasferta_estero", "pasto"),
+)
+
+REGIME_2026 = Regime(
+    riferimento="Circolare MEF n. 18/2026",
+    valido_dal=date(2026, 1, 1),
+    valido_fino_al=None,
+    massimali_giornalieri={
+        "trasferta_italia": 50.00,
+        "trasferta_estero": 85.00,
+        "pasto": 10.00,
     },
+    massimale_km=0.45,
+    massimale_notte=170.00,
+    plafond_mensile=1400.00,
+    categorie=dict(_CATEGORIE_STANDARD),
     categorie_a_giornate=("trasferta_italia", "trasferta_estero", "pasto"),
 )
 
 # Regimi ordinati per data di validità decrescente: il primo che copre la data vince.
-REGIMI: tuple[Regime, ...] = (REGIME_2025,)
+REGIMI: tuple[Regime, ...] = (REGIME_2026, REGIME_2025)
 
 
 def regime_per_data(data):
