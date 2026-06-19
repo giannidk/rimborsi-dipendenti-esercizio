@@ -1,5 +1,7 @@
 """Webapp Flask per la gestione dei rimborsi spese dei dipendenti."""
 
+from datetime import date
+
 from flask import Flask, redirect, render_template, request, url_for
 
 from src import calculator, rules, storage, validator
@@ -36,10 +38,13 @@ def _registra(form):
     }
     ok, motivazione = validator.valida(richiesta)
     if ok:
+        regime = rules.regime_per_data(richiesta["data"])
         gia_riconosciuta = storage.esente_riconosciuta_nel_mese(
             richieste, richiesta["dipendente"], storage.mese(richiesta)
         )
-        esente, imponibile, dettaglio = calculator.calcola(richiesta, gia_riconosciuta)
+        esente, imponibile, dettaglio = calculator.calcola(
+            richiesta, gia_riconosciuta, regime
+        )
         richiesta.update(
             stato="valida",
             motivazione="",
@@ -70,7 +75,10 @@ def nuova_richiesta():
     esito = None
     if request.method == "POST":
         esito = _registra(request.form)
-    return render_template("nuova_richiesta.html", categorie=rules.CATEGORIE, esito=esito)
+    regime = rules.regime_per_data(date.today().isoformat())
+    return render_template(
+        "nuova_richiesta.html", categorie=regime.categorie, esito=esito
+    )
 
 
 @app.get("/richieste")
@@ -85,10 +93,11 @@ def elenco():
         and (not mese or storage.mese(r) == mese)
     ]
     filtrate.sort(key=lambda r: (r["data"], r["id"]), reverse=True)
+    regime = rules.regime_per_data(date.today().isoformat())
     return render_template(
         "elenco.html",
         richieste=filtrate,
-        categorie=rules.CATEGORIE,
+        categorie=regime.categorie,
         dipendenti=sorted({r["dipendente"] for r in richieste}),
         mesi=sorted({storage.mese(r) for r in richieste}, reverse=True),
         filtro_dipendente=dipendente,
@@ -110,27 +119,29 @@ def riepilogo():
         gruppo["esente"] = round(gruppo["esente"] + r["quota_esente"], 2)
         gruppo["imponibile"] = round(gruppo["imponibile"] + r["quota_imponibile"], 2)
         gruppo["richieste"] += 1
-    righe = [
-        {
-            "mese": mese,
-            "dipendente": dipendente,
-            "esente": dati["esente"],
-            "imponibile": dati["imponibile"],
-            "richieste": dati["richieste"],
-            "percentuale_plafond": min(
-                round(dati["esente"] / rules.PLAFOND_MENSILE * 100), 100
-            ),
-        }
-        for (mese, dipendente), dati in sorted(gruppi.items(), reverse=True)
-    ]
-    return render_template(
-        "riepilogo.html", righe=righe, plafond=rules.PLAFOND_MENSILE
-    )
+    righe = []
+    for (mese, dipendente), dati in sorted(gruppi.items(), reverse=True):
+        plafond_mese = rules.regime_per_data(f"{mese}-01").plafond_mensile
+        righe.append(
+            {
+                "mese": mese,
+                "dipendente": dipendente,
+                "esente": dati["esente"],
+                "imponibile": dati["imponibile"],
+                "richieste": dati["richieste"],
+                "percentuale_plafond": min(
+                    round(dati["esente"] / plafond_mese * 100), 100
+                ),
+            }
+        )
+    plafond_corrente = rules.regime_per_data(date.today().isoformat()).plafond_mensile
+    return render_template("riepilogo.html", righe=righe, plafond=plafond_corrente)
 
 
 @app.get("/normativa")
 def normativa():
-    return render_template("normativa.html", rules=rules)
+    regime = rules.regime_per_data(date.today().isoformat())
+    return render_template("normativa.html", regime=regime)
 
 
 if __name__ == "__main__":

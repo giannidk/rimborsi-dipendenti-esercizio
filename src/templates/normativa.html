@@ -2,7 +2,7 @@
 {% block titolo %}Normativa vigente{% endblock %}
 {% block contenuto %}
 <h1>Normativa vigente</h1>
-<p class="nota">Parametri applicati dal sistema. Fonte: {{ rules.RIFERIMENTO_NORMATIVO }}.</p>
+<p class="nota">Parametri applicati dal sistema. Fonte: {{ regime.riferimento }}.</p>
 
 <table class="tabella">
   <thead>
@@ -12,23 +12,23 @@
     </tr>
   </thead>
   <tbody>
-    {% for codice, massimale in rules.MASSIMALI_GIORNALIERI.items() %}
+    {% for codice, massimale in regime.massimali_giornalieri.items() %}
     <tr>
-      <td>{{ rules.CATEGORIE[codice] }}</td>
+      <td>{{ regime.categorie[codice] }}</td>
       <td class="num">{{ "%.2f"|format(massimale) }} € / giorno</td>
     </tr>
     {% endfor %}
     <tr>
-      <td>{{ rules.CATEGORIE["chilometrico"] }}</td>
-      <td class="num">{{ "%.2f"|format(rules.MASSIMALE_KM) }} € / km</td>
+      <td>{{ regime.categorie["chilometrico"] }}</td>
+      <td class="num">{{ "%.2f"|format(regime.massimale_km) }} € / km</td>
     </tr>
     <tr>
-      <td>{{ rules.CATEGORIE["alloggio"] }}</td>
-      <td class="num">{{ "%.2f"|format(rules.MASSIMALE_NOTTE) }} € / notte</td>
+      <td>{{ regime.categorie["alloggio"] }}</td>
+      <td class="num">{{ "%.2f"|format(regime.massimale_notte) }} € / notte</td>
     </tr>
     <tr class="riga-evidenziata">
       <td><strong>Plafond mensile complessivo per dipendente</strong></td>
-      <td class="num"><strong>{{ "%.2f"|format(rules.PLAFOND_MENSILE) }} € / mese</strong></td>
+      <td class="num"><strong>{{ "%.2f"|format(regime.plafond_mensile) }} € / mese</strong></td>
     </tr>
   </tbody>
 </table>

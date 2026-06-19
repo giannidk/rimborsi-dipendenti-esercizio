@@ -5,25 +5,32 @@ from datetime import date
 from src import rules
 
 
-def valida(richiesta):
-    """Restituisce (True, "") se la richiesta è valida, altrimenti (False, motivazione)."""
+def valida(richiesta, regime=None):
+    """Restituisce (True, "") se la richiesta è valida, altrimenti (False, motivazione).
+
+    Il `regime` determina le categorie ammesse; se omesso è derivato dalla data
+    della richiesta. La validità della data è verificata prima di derivare il regime.
+    """
     if not richiesta.get("dipendente"):
         return False, "dipendente mancante"
-
-    categoria = richiesta.get("categoria")
-    if categoria not in rules.CATEGORIE:
-        return False, "categoria non riconosciuta"
-
-    importo = richiesta.get("importo")
-    if importo is None or importo <= 0:
-        return False, "importo non positivo"
 
     try:
         date.fromisoformat(richiesta.get("data") or "")
     except ValueError:
         return False, "data mancante o non valida"
 
-    if categoria in rules.CATEGORIE_A_GIORNATE:
+    if regime is None:
+        regime = rules.regime_per_data(richiesta["data"])
+
+    categoria = richiesta.get("categoria")
+    if categoria not in regime.categorie:
+        return False, "categoria non riconosciuta"
+
+    importo = richiesta.get("importo")
+    if importo is None or importo <= 0:
+        return False, "importo non positivo"
+
+    if categoria in regime.categorie_a_giornate:
         giorni = richiesta.get("giorni")
         if not giorni or giorni <= 0:
             return False, "numero di giornate non valido"
