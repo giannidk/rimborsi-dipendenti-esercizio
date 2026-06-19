@@ -149,6 +149,18 @@ class TestCalcola:
         assert esente == 100.0
         assert imponibile == 200.0
 
+    def test_plafond_incapiente_caso_6_1(self):
+        # Caso 6.1: pasto 5g, importo 50,00, regime 2026 (plafond 1.400).
+        # Capienza residua 1.400 − 1.350 = 50 → esente 50,00, imponibile 0,00.
+        r = richiesta(categoria="pasto", giorni=5, importo=50.0, data="2026-03-01")
+        esente, imponibile, _ = calculator.calcola(r, esente_gia_riconosciuta=1350.0)
+        assert esente == 50.0
+        assert imponibile == 0.0
+        # Variante della circolare: già riconosciuta 1.380 → capienza 20 → esente 20, imponibile 30.
+        esente, imponibile, _ = calculator.calcola(r, esente_gia_riconosciuta=1380.0)
+        assert esente == 20.0
+        assert imponibile == 30.0
+
     def test_plafond_esaurito_tutto_imponibile(self):
         r = richiesta(categoria="pasto", giorni=1, importo=8.0)
         esente, imponibile, _ = calculator.calcola(r, esente_gia_riconosciuta=1200.0)
