@@ -61,6 +61,41 @@ class TestMassimaleTeorico2026:
         assert calculator.massimale_teorico(r) == 255.00
 
 
+class TestLavoroAgile:
+    """Indennità lavoro agile (Circolare 18/2026, Sez. 3): 3,50 €/g, max 12 g/mese."""
+
+    def test_massimale_teorico_limitato_dalle_giornate_ammesse(self):
+        # Già 8 giornate nel mese, richieste 6 → ammesse min(6, 12-8) = 4 → 3,50 × 4.
+        r = richiesta(categoria="lavoro_agile", giorni=6, data="2026-03-01")
+        assert (
+            calculator.massimale_teorico(r, giornate_agile_gia_riconosciute=8) == 14.00
+        )
+
+    def test_entro_limite_esempio_sez3(self):
+        # Sez. 3: già 8 giornate, richiesta 6 (21,00) → ammesse 4, esente 14, imponibile 7.
+        r = richiesta(
+            categoria="lavoro_agile", giorni=6, importo=21.00, data="2026-03-01"
+        )
+        esente, imponibile, dettaglio = calculator.calcola(
+            r, esente_gia_riconosciuta=0.0, giornate_agile_gia_riconosciute=8
+        )
+        assert esente == 14.00
+        assert imponibile == 7.00
+        assert dettaglio["giornate_ammesse"] == 4
+
+    def test_oltre_limite_mensile_caso_6_4(self):
+        # Caso 6.4: 15 giornate, nessun precedente (52,50) → ammesse 12, esente 42, imponibile 10,50.
+        r = richiesta(
+            categoria="lavoro_agile", giorni=15, importo=52.50, data="2026-03-01"
+        )
+        esente, imponibile, dettaglio = calculator.calcola(
+            r, esente_gia_riconosciuta=0.0, giornate_agile_gia_riconosciute=0
+        )
+        assert esente == 42.00
+        assert imponibile == 10.50
+        assert dettaglio["giornate_ammesse"] == 12
+
+
 class TestCalcola:
     def test_importo_sotto_massimale_tutto_esente(self):
         r = richiesta(categoria="pasto", giorni=5, importo=35.0)

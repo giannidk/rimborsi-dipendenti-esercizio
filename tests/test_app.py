@@ -102,6 +102,47 @@ def test_regime_2025_per_spesa_dicembre_2025(client):
     assert richieste[0]["quota_imponibile"] == 6.00
 
 
+def nuova_richiesta_lavoro_agile(client, **campi):
+    dati = {
+        "dipendente": "Maria Rossi",
+        "data": "2026-03-10",
+        "categoria": "lavoro_agile",
+        "importo": "10.50",
+        "giorni": "3",
+    }
+    dati.update(campi)
+    return client.post("/nuova", data=dati)
+
+
+def test_nuova_richiesta_lavoro_agile(client):
+    risposta = nuova_richiesta_lavoro_agile(client)
+    assert risposta.status_code == 200
+    richieste = storage.carica()
+    assert len(richieste) == 1
+    assert richieste[0]["stato"] == "valida"
+    assert richieste[0]["quota_esente"] == 10.50
+    assert richieste[0]["dettaglio"]["giornate_ammesse"] == 3
+
+
+def test_lavoro_agile_limite_mensile_condiviso_tra_richieste(client):
+    # 8 giornate già rimborsate nel mese; una seconda richiesta di 6 giornate
+    # (Sez. 3) ne ha ammesse solo 4 → esente 14,00, imponibile 7,00.
+    nuova_richiesta_lavoro_agile(client, giorni="8", importo="28.00")
+    nuova_richiesta_lavoro_agile(client, giorni="6", importo="21.00")
+    richieste = storage.carica()
+    assert richieste[0]["dettaglio"]["giornate_ammesse"] == 8
+    assert richieste[1]["dettaglio"]["giornate_ammesse"] == 4
+    assert richieste[1]["quota_esente"] == 14.00
+    assert richieste[1]["quota_imponibile"] == 7.00
+
+
+def test_lavoro_agile_ante_2026_respinto(client):
+    nuova_richiesta_lavoro_agile(client, data="2025-12-31")
+    richieste = storage.carica()
+    assert richieste[0]["stato"] == "respinta"
+    assert richieste[0]["motivazione"] == "categoria non riconosciuta"
+
+
 def test_normativa_mostra_massimali_vigenti(client):
     # La pagina mostra il regime vigente alla data odierna (2026 → Circolare 18/2026).
     testo = client.get("/normativa").get_data(as_text=True)

@@ -63,12 +63,14 @@ REGIME_2026 = Regime(
         "trasferta_italia": 50.00,
         "trasferta_estero": 85.00,
         "pasto": 10.00,
+        "lavoro_agile": 3.50,
     },
     massimale_km=0.45,
     massimale_notte=170.00,
     plafond_mensile=1400.00,
-    categorie=dict(_CATEGORIE_STANDARD),
-    categorie_a_giornate=("trasferta_italia", "trasferta_estero", "pasto"),
+    categorie={**_CATEGORIE_STANDARD, "lavoro_agile": "Indennità lavoro agile"},
+    categorie_a_giornate=("trasferta_italia", "trasferta_estero", "pasto", "lavoro_agile"),
+    limite_giornate_lavoro_agile=12,
 )
 
 # Regimi ordinati per data di validità decrescente: il primo che copre la data vince.

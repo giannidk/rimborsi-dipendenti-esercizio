@@ -101,3 +101,26 @@ def test_alloggio_valido():
     assert validator.valida(
         richiesta(categoria="alloggio", notti=3, giorni=None)
     ) == (True, "")
+
+
+def test_lavoro_agile_valido_dal_2026():
+    assert validator.valida(
+        richiesta(categoria="lavoro_agile", giorni=3, data="2026-03-01")
+    ) == (True, "")
+
+
+def test_lavoro_agile_ante_2026_respinto():
+    # Sez. 7: la categoria lavoro agile non esiste nel regime 2025.
+    ok, motivazione = validator.valida(
+        richiesta(categoria="lavoro_agile", giorni=3, data="2025-12-31")
+    )
+    assert not ok
+    assert motivazione == "categoria non riconosciuta"
+
+
+def test_lavoro_agile_giornate_non_valide():
+    ok, motivazione = validator.valida(
+        richiesta(categoria="lavoro_agile", giorni=0, data="2026-03-01")
+    )
+    assert not ok
+    assert motivazione == "numero di giornate non valido"

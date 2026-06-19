@@ -8,10 +8,23 @@ def _regime(richiesta, regime):
     return regime or rules.regime_per_data(richiesta["data"])
 
 
-def massimale_teorico(richiesta, regime=None):
+def giornate_ammesse_lavoro_agile(richiesta, regime, giornate_agile_gia_riconosciute):
+    """Giornate di lavoro agile esentabili: min(richieste, capienza del limite mensile)."""
+    capienza = max(
+        regime.limite_giornate_lavoro_agile - giornate_agile_gia_riconosciute, 0
+    )
+    return min(richiesta["giorni"], capienza)
+
+
+def massimale_teorico(richiesta, regime=None, giornate_agile_gia_riconosciute=0):
     """Massimale di esenzione applicabile alla richiesta, in base alla categoria."""
     regime = _regime(richiesta, regime)
     categoria = richiesta["categoria"]
+    if categoria == "lavoro_agile":
+        ammesse = giornate_ammesse_lavoro_agile(
+            richiesta, regime, giornate_agile_gia_riconosciute
+        )
+        return round(regime.massimali_giornalieri["lavoro_agile"] * ammesse, 2)
     if categoria in regime.categorie_a_giornate:
         return round(regime.massimali_giornalieri[categoria] * richiesta["giorni"], 2)
     if categoria == "chilometrico":
@@ -21,15 +34,19 @@ def massimale_teorico(richiesta, regime=None):
     raise ValueError(f"categoria non gestita: {categoria}")
 
 
-def calcola(richiesta, esente_gia_riconosciuta, regime=None):
+def calcola(
+    richiesta, esente_gia_riconosciuta, regime=None, giornate_agile_gia_riconosciute=0
+):
     """Restituisce (quota_esente, quota_imponibile, dettaglio).
 
     `esente_gia_riconosciuta` è la quota esente già riconosciuta al dipendente
     nel mese della richiesta, ai fini del plafond mensile.
+    `giornate_agile_gia_riconosciute` sono le giornate di lavoro agile già
+    rimborsate nel mese, ai fini del limite mensile della categoria.
     """
     regime = _regime(richiesta, regime)
     importo = richiesta["importo"]
-    teorico = massimale_teorico(richiesta, regime)
+    teorico = massimale_teorico(richiesta, regime, giornate_agile_gia_riconosciute)
     esente_teorica = min(importo, teorico)
     capienza = max(regime.plafond_mensile - esente_gia_riconosciuta, 0.0)
     esente = round(min(esente_teorica, capienza), 2)
@@ -39,4 +56,8 @@ def calcola(richiesta, esente_gia_riconosciuta, regime=None):
         "esente_teorica": round(esente_teorica, 2),
         "capienza_plafond": round(capienza, 2),
     }
+    if richiesta["categoria"] == "lavoro_agile":
+        dettaglio["giornate_ammesse"] = giornate_ammesse_lavoro_agile(
+            richiesta, regime, giornate_agile_gia_riconosciute
+        )
     return esente, imponibile, dettaglio
