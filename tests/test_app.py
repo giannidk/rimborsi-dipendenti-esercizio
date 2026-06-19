@@ -143,6 +143,55 @@ def test_lavoro_agile_ante_2026_respinto(client):
     assert richieste[0]["motivazione"] == "categoria non riconosciuta"
 
 
+def nuova_trasferta(client, **campi):
+    dati = {
+        "dipendente": "Maria Rossi",
+        "data": "2026-03-02",
+        "categoria": "trasferta_italia",
+        "importo": "200.00",
+        "giorni": "5",
+    }
+    dati.update(campi)
+    return client.post("/nuova", data=dati)
+
+
+def test_incompatibilita_agile_su_trasferta_caso_6_5(client):
+    # Caso 6.5: trasferta nazionale 02-06/03/2026 valida; lavoro agile 06-08/03 → respinto.
+    nuova_trasferta(client, data="2026-03-02", giorni="5")
+    nuova_richiesta_lavoro_agile(client, data="2026-03-06", giorni="3", importo="10.50")
+    richieste = storage.carica()
+    assert richieste[0]["stato"] == "valida"
+    assert richieste[1]["stato"] == "respinta"
+    assert richieste[1]["motivazione"] == "incompatibilità lavoro agile / trasferta"
+
+
+def test_incompatibilita_trasferta_su_agile(client):
+    # Caso speculare: lavoro agile valido poi trasferta che lo include → respinta.
+    nuova_richiesta_lavoro_agile(client, data="2026-03-06", giorni="1", importo="3.50")
+    nuova_trasferta(client, data="2026-03-04", giorni="5")  # 04-08 include il 06
+    richieste = storage.carica()
+    assert richieste[0]["stato"] == "valida"
+    assert richieste[1]["stato"] == "respinta"
+    assert richieste[1]["motivazione"] == "incompatibilità lavoro agile / trasferta"
+
+
+def test_incompatibilita_ignora_richieste_respinte(client):
+    # Una trasferta respinta preesistente non genera incompatibilità.
+    nuova_trasferta(client, data="2026-03-02", giorni="5", importo="-1")
+    nuova_richiesta_lavoro_agile(client, data="2026-03-06", giorni="3", importo="10.50")
+    richieste = storage.carica()
+    assert richieste[0]["stato"] == "respinta"
+    assert richieste[1]["stato"] == "valida"
+
+
+def test_nessuna_incompatibilita_senza_sovrapposizione(client):
+    nuova_trasferta(client, data="2026-03-02", giorni="3", importo="150.00")  # 02,03,04
+    nuova_richiesta_lavoro_agile(client, data="2026-03-06", giorni="2", importo="7.00")
+    richieste = storage.carica()
+    assert richieste[0]["stato"] == "valida"
+    assert richieste[1]["stato"] == "valida"
+
+
 def test_normativa_mostra_massimali_vigenti(client):
     # La pagina mostra il regime vigente alla data odierna (2026 → Circolare 18/2026).
     testo = client.get("/normativa").get_data(as_text=True)

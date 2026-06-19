@@ -2,7 +2,9 @@
 
 from datetime import date
 
-from src import rules
+from src import rules, storage
+
+_TRASFERTE = ("trasferta_italia", "trasferta_estero")
 
 
 def valida(richiesta, regime=None):
@@ -46,3 +48,27 @@ def valida(richiesta, regime=None):
             return False, "numero di notti non valido"
 
     return True, ""
+
+
+def incompatibile(richiesta, richieste):
+    """True se una giornata della richiesta si sovrappone a una richiesta valida incompatibile.
+
+    Lavoro agile e trasferta non sono cumulabili nella stessa giornata per lo stesso
+    dipendente (Circolare 18/2026, Sez. 5). Rilevano solo le richieste valide.
+    """
+    categoria = richiesta["categoria"]
+    if categoria == "lavoro_agile":
+        opposte = _TRASFERTE
+    elif categoria in _TRASFERTE:
+        opposte = ("lavoro_agile",)
+    else:
+        return False
+
+    giornate = storage.giornate_coperte(richiesta)
+    return any(
+        r["dipendente"] == richiesta["dipendente"]
+        and r["stato"] == "valida"
+        and r["categoria"] in opposte
+        and giornate & storage.giornate_coperte(r)
+        for r in richieste
+    )

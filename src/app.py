@@ -39,6 +39,11 @@ def _registra(form):
     ok, motivazione = validator.valida(richiesta)
     if ok:
         regime = rules.regime_per_data(richiesta["data"])
+        if regime.incompatibilita_agile_trasferta and validator.incompatibile(
+            richiesta, richieste
+        ):
+            ok, motivazione = False, "incompatibilità lavoro agile / trasferta"
+    if ok:
         gia_riconosciuta = storage.esente_riconosciuta_nel_mese(
             richieste, richiesta["dipendente"], storage.mese(richiesta)
         )

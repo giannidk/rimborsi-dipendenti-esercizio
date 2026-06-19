@@ -74,6 +74,7 @@ REGIME_2026 = Regime(
     # Scaglioni estero (Sez. 4): (giornate dello scaglione | None per illimitato, tariffa).
     # 1-5 → 85,00; 6-10 → 76,50 (-10%); 11+ → 68,00 (-20%).
     scaglioni_estero=((5, 85.00), (5, 76.50), (None, 68.00)),
+    incompatibilita_agile_trasferta=True,
 )
 
 # Regimi ordinati per data di validità decrescente: il primo che copre la data vince.

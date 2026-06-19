@@ -124,3 +124,35 @@ def test_lavoro_agile_giornate_non_valide():
     )
     assert not ok
     assert motivazione == "numero di giornate non valido"
+
+
+def _valida_salvata(**campi):
+    base = {"stato": "valida", "categoria": "trasferta_italia", "giorni": 5}
+    base.update(campi)
+    return richiesta(**base)
+
+
+def test_incompatibile_sovrapposizione_giornata():
+    # Trasferta valida 02-06/03; lavoro agile 06-08/03 → sovrapposizione sul 06.
+    esistenti = [_valida_salvata(data="2026-03-02", giorni=5)]
+    nuova = richiesta(categoria="lavoro_agile", giorni=3, data="2026-03-06")
+    assert validator.incompatibile(nuova, esistenti) is True
+
+
+def test_incompatibile_senza_sovrapposizione():
+    esistenti = [_valida_salvata(data="2026-03-02", giorni=3)]  # 02,03,04
+    nuova = richiesta(categoria="lavoro_agile", giorni=2, data="2026-03-06")  # 06,07
+    assert validator.incompatibile(nuova, esistenti) is False
+
+
+def test_incompatibile_ignora_richieste_respinte():
+    esistenti = [_valida_salvata(data="2026-03-02", giorni=5, stato="respinta")]
+    nuova = richiesta(categoria="lavoro_agile", giorni=3, data="2026-03-06")
+    assert validator.incompatibile(nuova, esistenti) is False
+
+
+def test_incompatibile_categoria_neutra():
+    # Il pasto non è soggetto all'incompatibilità lavoro agile / trasferta.
+    esistenti = [richiesta(categoria="lavoro_agile", giorni=3, data="2026-03-06", stato="valida")]
+    nuova = richiesta(categoria="pasto", giorni=3, data="2026-03-06")
+    assert validator.incompatibile(nuova, esistenti) is False
