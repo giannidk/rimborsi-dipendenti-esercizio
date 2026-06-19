@@ -8,6 +8,18 @@ def _regime(richiesta, regime):
     return regime or rules.regime_per_data(richiesta["data"])
 
 
+def _massimale_estero_progressivo(giorni, scaglioni):
+    """Somma dei massimali giornalieri esteri applicando gli scaglioni progressivi."""
+    totale, rimanenti = 0.0, giorni
+    for soglia, tariffa in scaglioni:
+        n = rimanenti if soglia is None else min(rimanenti, soglia)
+        totale += n * tariffa
+        rimanenti -= n
+        if rimanenti <= 0:
+            break
+    return round(totale, 2)
+
+
 def giornate_ammesse_lavoro_agile(richiesta, regime, giornate_agile_gia_riconosciute):
     """Giornate di lavoro agile esentabili: min(richieste, capienza del limite mensile)."""
     capienza = max(
@@ -25,6 +37,10 @@ def massimale_teorico(richiesta, regime=None, giornate_agile_gia_riconosciute=0)
             richiesta, regime, giornate_agile_gia_riconosciute
         )
         return round(regime.massimali_giornalieri["lavoro_agile"] * ammesse, 2)
+    if categoria == "trasferta_estero" and regime.scaglioni_estero:
+        return _massimale_estero_progressivo(
+            richiesta["giorni"], regime.scaglioni_estero
+        )
     if categoria in regime.categorie_a_giornate:
         return round(regime.massimali_giornalieri[categoria] * richiesta["giorni"], 2)
     if categoria == "chilometrico":

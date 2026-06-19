@@ -61,6 +61,40 @@ class TestMassimaleTeorico2026:
         assert calculator.massimale_teorico(r) == 255.00
 
 
+class TestTrasfertaEsteroProgressiva:
+    """Riduzione progressiva estero > 5 giorni (Circolare 18/2026, Sez. 4), regime 2026."""
+
+    def test_estero_5_giorni_nessuna_riduzione_caso_6_3(self):
+        # Caso 6.3: 5 giornate esatte → massimale pieno, 5 × 85,00.
+        r = richiesta(categoria="trasferta_estero", giorni=5, data="2026-03-01")
+        assert calculator.massimale_teorico(r) == 425.00
+
+    def test_estero_6_giorni_caso_6_2(self):
+        # Caso 6.2: 6 giornate → (5 × 85,00) + (1 × 76,50) = 501,50; importo 500 → esente 500.
+        r = richiesta(
+            categoria="trasferta_estero", giorni=6, importo=500.00, data="2026-03-01"
+        )
+        assert calculator.massimale_teorico(r) == 501.50
+        esente, imponibile, _ = calculator.calcola(r, esente_gia_riconosciuta=0.0)
+        assert esente == 500.00
+        assert imponibile == 0.00
+
+    def test_estero_12_giorni_sez4(self):
+        # Sez. 4: 12 giornate → 425 + 382,50 + 136 = 943,50; importo 1100 → imponibile 156,50.
+        r = richiesta(
+            categoria="trasferta_estero", giorni=12, importo=1100.00, data="2026-03-01"
+        )
+        assert calculator.massimale_teorico(r) == 943.50
+        esente, imponibile, _ = calculator.calcola(r, esente_gia_riconosciuta=0.0)
+        assert esente == 943.50
+        assert imponibile == 156.50
+
+    def test_estero_inizio_2025_nessuna_riduzione_caso_6_7(self):
+        # Caso 6.7: trasferta iniziata nel 2025 → disciplina previgente, lineare 77,47 €/g.
+        r = richiesta(categoria="trasferta_estero", giorni=7, data="2025-12-15")
+        assert calculator.massimale_teorico(r) == 542.29
+
+
 class TestLavoroAgile:
     """Indennità lavoro agile (Circolare 18/2026, Sez. 3): 3,50 €/g, max 12 g/mese."""
 

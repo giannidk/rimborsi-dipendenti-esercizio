@@ -71,6 +71,9 @@ REGIME_2026 = Regime(
     categorie={**_CATEGORIE_STANDARD, "lavoro_agile": "Indennità lavoro agile"},
     categorie_a_giornate=("trasferta_italia", "trasferta_estero", "pasto", "lavoro_agile"),
     limite_giornate_lavoro_agile=12,
+    # Scaglioni estero (Sez. 4): (giornate dello scaglione | None per illimitato, tariffa).
+    # 1-5 → 85,00; 6-10 → 76,50 (-10%); 11+ → 68,00 (-20%).
+    scaglioni_estero=((5, 85.00), (5, 76.50), (None, 68.00)),
 )
 
 # Regimi ordinati per data di validità decrescente: il primo che copre la data vince.
