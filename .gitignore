@@ -5,3 +5,4 @@ __pycache__/
 .flask.pid
 flask.log
 .DS_Store
+.claude/
