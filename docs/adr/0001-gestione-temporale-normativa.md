@@ -98,3 +98,17 @@ Decisioni di dettaglio rinviate all'implementazione (non vincolate da questo ADR
 esatto della funzione di lookup, forma del regime (dict vs dataclass), e se la categoria
 *lavoro agile* e la regola di incompatibilità meritino un ADR separato qualora il modello
 dati delle giornate dovesse cambiare in modo sostanziale.
+
+### Esito dell'implementazione (recepimento 18/2026)
+
+A recepimento completato, le decisioni di dettaglio si sono concretizzate così:
+
+- **Forma del regime**: dataclass `frozen` `Regime` in `src/rules.py`; registro `REGIMI`
+  ordinato per data decrescente e funzione di lookup `regime_per_data(data)`.
+- **Firme di dominio**: `calculator.calcola`/`massimale_teorico` e `validator.valida`
+  ricevono un `regime` opzionale, derivato dalla data della richiesta se omesso.
+- **Modello delle giornate** (Task 5): confermata la semplificazione "giornate
+  consecutive da `data`", implementata in `storage.giornate_coperte` e consumata da
+  `validator.incompatibile`. **Non** si è reso necessario un ADR separato: il modello
+  dati delle giornate non è cambiato (resta `data` + numero di giornate). Andrà
+  riconsiderato solo se servissero trasferte con giornate non contigue.

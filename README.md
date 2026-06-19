@@ -2,14 +2,20 @@
 
 Strumento interno dell'ufficio HR per la gestione delle richieste di rimborso spese dei
 dipendenti. Per ogni richiesta l'applicazione calcola la **quota esente** IRPEF e la
-**quota imponibile** secondo i massimali della normativa vigente, applica le regole di
-validazione e tiene traccia del plafond mensile di esenzione di ciascun dipendente.
+**quota imponibile** secondo i massimali della normativa applicabile alla **data di
+sostenimento** della spesa, applica le regole di validazione e tiene traccia del plafond
+mensile di esenzione di ciascun dipendente.
+
+I massimali sono organizzati in **regimi per periodo**: la Circolare MEF 41/2024 (plafond
+1.200 €) per le spese fino al 31/12/2025 e la Circolare MEF 18/2026 (plafond 1.400 €,
+indennità lavoro agile, riduzione progressiva delle trasferte estere oltre 5 giorni,
+incompatibilità lavoro agile/trasferta) dal 01/01/2026.
 
 ## Funzionalità
 
 - **Nuova richiesta**: inserimento di una richiesta di rimborso (trasferta Italia,
-  trasferta estero, pasto, chilometrico, alloggio) con calcolo immediato di quota
-  esente e imponibile e dettaglio del calcolo.
+  trasferta estero, pasto, chilometrico, alloggio, indennità lavoro agile) con calcolo
+  immediato di quota esente e imponibile e dettaglio del calcolo.
 - **Richieste**: elenco di tutte le richieste, filtrabile per dipendente e mese, con
   stato (valida / respinta) e dettaglio espandibile.
 - **Riepilogo mensile**: totali esente/imponibile per dipendente e mese, con barra di
@@ -43,7 +49,7 @@ pytest
 ```
 src/
 ├── app.py          # routes Flask
-├── rules.py        # parametri normativi vigenti (massimali, plafond)
+├── rules.py        # parametri normativi per regime/periodo (massimali, plafond)
 ├── calculator.py   # calcolo quota esente / quota imponibile
 ├── validator.py    # regole di validazione delle richieste
 ├── storage.py      # persistenza su file JSON
